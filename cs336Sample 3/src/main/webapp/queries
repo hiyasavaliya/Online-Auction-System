@@ -1,0 +1,102 @@
+
+-- Query to get total earnings
+
+SELECT SUM(a.current_bid)
+FROM end_user e
+LEFT JOIN auction a USING(E_U_ID)
+WHERE a.end_datetime <= CURRENT_TIMESTAMP()
+AND a.current_bid >= a.allocated_price;
+
+
+-- Query to get earnings per item
+
+SELECT p.name, SUM(a.current_bid) summed_bids
+FROM productbook p
+LEFT JOIN auction a USING(P_ID)
+WHERE a.end_datetime <= CURRENT_TIMESTAMP()
+AND a.current_bid >= a.allocated_price
+GROUP BY p.name
+ORDER BY summed_bids DESC;
+
+-- Query to get earning per item type
+
+SELECT 'Comic Sales' Item_Type, SUM(a.current_bid) Final_Sales
+FROM productbook p
+LEFT JOIN auction a USING(P_ID)
+INNER JOIN comic c USING(P_ID)
+WHERE a.end_datetime <= CURRENT_TIMESTAMP()
+AND a.current_bid >= a.allocated_price
+
+UNION
+
+SELECT 'Novel Sales', SUM(a.current_bid) novel_sales_summed
+FROM productbook p
+LEFT JOIN auction a USING(P_ID)
+INNER JOIN novel n USING(P_ID)
+WHERE a.end_datetime <= CURRENT_TIMESTAMP()
+AND a.current_bid >= a.allocated_price
+
+UNION
+
+SELECT 'Textbook Sales', SUM(a.current_bid) textbook_sales_summed
+FROM productbook p
+LEFT JOIN auction a USING(P_ID)
+INNER JOIN textbook t USING(P_ID)
+WHERE a.end_datetime <= CURRENT_TIMESTAMP()
+AND a.current_bid >= a.allocated_price;
+
+-- Query to get earnings per end_user
+
+SELECT e.user_name, SUM(a.current_bid) summed_bids
+FROM productbook p
+INNER JOIN auction a USING(P_ID)
+INNER JOIN end_user e USING(E_U_ID)
+WHERE a.end_datetime <= CURRENT_TIMESTAMP()
+AND a.current_bid >= a.allocated_price
+GROUP BY e.user_name
+ORDER BY summed_bids DESC;
+
+-- Query to get best-selling items
+
+SELECT p.name, COUNT(a.AUC_ID) items_sold
+FROM productbook p
+INNER JOIN auction a USING(P_ID)
+WHERE a.end_datetime <= CURRENT_TIMESTAMP()
+AND a.current_bid >= a.allocated_price
+GROUP BY p.name
+ORDER BY items_sold DESC;
+
+-- Query to get the users with the most items bought
+
+SELECT e.user_name, COUNT(a.AUC_ID) items_bought
+FROM bid b
+INNER JOIN auction a ON b.AUC_ID = a.AUC_ID AND b.bid_amount = a.current_bid
+INNER JOIN end_user e ON b.E_U_ID = e.E_U_ID
+WHERE a.end_datetime <= CURRENT_TIMESTAMP()
+AND a.current_bid >= a.allocated_price
+GROUP BY e.user_name
+ORDER BY items_bought DESC
+LIMIT 5;
+
+-- Query to get auctions where the user has been outbid
+
+SELECT p.name
+FROM bid b
+INNER JOIN auction a USING(AUC_ID)
+INNER JOIN productbook p ON a.P_ID = p.P_ID
+WHERE b.E_U_ID = ?
+AND a.end_datetime > CURRENT_TIMESTAMP()
+AND b.bid_amount < a.current_bid;
+
+
+
+
+######################################################### SWITCH ALL OF THESE FROM USING HIGHEST BID TO CURRENT BID AND ALSO ADD CHECK ON MINIMUM ALLOCATED PRICE TO VERIFY SOLD AUCTIONS ################################################
+
+Error Code: 1054. Unknown column 'a.allocated_price' in 'WHERE'
+
+Error Code: 1054. Unknown column 'a.highest_bid' in 'SELECT'
+
+Error Code: 1052. Column 'E_U_ID' in FROM is ambiguous
+
+
